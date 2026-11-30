@@ -1,6 +1,6 @@
 %global _default_patch_fuzz 2
-%global commitdate 20261019
-%global commit 2c9c3ee5449640956cbda9219079fb854ee3573a
+%global commitdate 20261126
+%global commit ab63397c80df471c67c5d769128dc48e69d3f2f8
 %global revision 1
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
