@@ -106,6 +106,7 @@ BuildRequires:  perl-interpreter
 BuildRequires:  python3-devel
 BuildRequires:  python3-pyyaml
 BuildRequires:  python-srpm-macros
+BuildRequires:  rust, rust-src, bindgen, rustfmt, clippy
 BuildRequires:  clang
 BuildRequires:  lld
 BuildRequires:  llvm
