@@ -5,7 +5,7 @@
 %endif
 
 Name:           scx-scheds
-Version:        1.1.4
+Version:        1.1.5
 Release:        1%{?dist}
 Summary:        Sched_ext Schedulers and Tools
 
