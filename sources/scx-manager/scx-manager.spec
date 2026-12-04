@@ -6,7 +6,7 @@
 %endif
 
 Name: scx-manager
-Version: 1.16.0
+Version: 1.17.1
 Release: 1%{?dist}
 Summary: Simple GUI for managing sched-ext schedulers via scx_loader
 
