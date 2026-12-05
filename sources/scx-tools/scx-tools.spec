@@ -44,7 +44,7 @@ cargo build --release --frozen --workspace
 
 # Install all built executables (skip .so and .d files)
 find target/release \
-    -maxdepth 1 -type f -executable ! -name '*.so' ! -name 'xtask' \
+    -maxdepth 1 -type f -executable ! -name '*.so' ! -name 'xtask' ! -name 'scxtui' \
     -exec install -Dm755 -t %{buildroot}%{_bindir} {} +
 
 # Install runtime assets via xtask
