@@ -85,10 +85,28 @@ sudo setsebool -P domain_kernel_load_modules on
 
 ### Fedora Silverblue
 ```bash
+# Disable Secure Boot
+sudo mokutil --disable-validation
+
 cd /etc/yum.repos.d/
+
 sudo wget https://copr.fedorainfracloud.org/coprs/bieszczaders/kernel-cachyos/repo/fedora-$(rpm -E %fedora)/bieszczaders-kernel-cachyos-fedora-$(rpm -E %fedora).repo
+# or LTO
+sudo wget https://copr.fedorainfracloud.org/coprs/bieszczaders/kernel-cachyos-lto/repo/fedora-$(rpm -E %fedora)/bieszczaders-kernel-cachyos-lto-fedora-$(rpm -E %fedora).repo
+
 sudo rpm-ostree override remove kernel kernel-core kernel-modules kernel-modules-core kernel-modules-extra --install kernel-cachyos
+# or LTO
+sudo rpm-ostree override remove kernel kernel-core kernel-modules kernel-modules-core kernel-modules-extra --install kernel-cachyos
+
 sudo systemctl reboot
+```
+
+#### Bluefin
+If you're using Bluefin then the `rpm-ostree` command is slightly different:
+```bash
+sudo rpm-ostree override remove kernel kernel-core kernel-modules kernel-modules-core kernel-modules-extra kernel-devel-matched kmod-v4l2loopback v4l2loopback --install kernel-cachyos
+# or LTO
+sudo rpm-ostree override remove kernel kernel-core kernel-modules kernel-modules-core kernel-modules-extra kernel-devel-matched kmod-v4l2loopback v4l2loopback --install kernel-cachyos-lto
 ```
 
 ### Default Kernel
