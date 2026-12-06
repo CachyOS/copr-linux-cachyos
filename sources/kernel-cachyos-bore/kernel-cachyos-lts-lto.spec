@@ -11,14 +11,13 @@
 
 # Linux Kernel Versions
 %define _basekver 6.18
-%define _stablekver 66
-%define _rpmver %{version}-%{release}
-%define _kver %{_rpmver}.%{_arch}
-
-%define _tarkver %{version}
-
+%define _stablekver 67
 # CachyOS Linux Kernel Release from https://github.com/CachyOS/linux/releases
 %define _cachyos_release 1
+
+%define _rpmver %{version}-%{release}
+%define _kver %{_rpmver}.%{_arch}
+%define _tarkver %{version}
 %define _tag cachyos-%{_tarkver}-%{_cachyos_release}
 
 # Build a minimal a kernel via modprobed.db
@@ -77,7 +76,7 @@
 Name:           kernel-cachyos-lts%{?_lto_args:-lto}
 Summary:        Linux BORE %{?_lto_args:+ LTO }Cachy Sauce Kernel by CachyOS with other patches and improvements.
 Version:        %{_basekver}.%{_stablekver}
-Release:        %{_cachyos_release}.cachylts2%{?_lto_args:.lto}%{?dist}
+Release:        %{_cachyos_release}.cachylts1%{?_lto_args:.lto}%{?dist}
 License:        GPL-2.0-only
 URL:            https://cachyos.org
 
