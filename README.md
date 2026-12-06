@@ -85,7 +85,7 @@ sudo setsebool -P domain_kernel_load_modules on
 
 ### Fedora Silverblue
 ```bash
-# Disable Secure Boot
+# Allow unsigned kernels
 sudo mokutil --disable-validation
 
 cd /etc/yum.repos.d/
