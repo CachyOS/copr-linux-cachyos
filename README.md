@@ -91,11 +91,13 @@ sudo mokutil --disable-validation
 cd /etc/yum.repos.d/
 
 # Add COPR Repo
-sudo curl -o /etc/pki/rpm-gpg/COPR-RPM-SIG-bieszczaders-kernel-cachyos "https://copr.fedorainfracloud.org/repo/gpgkey/@bieszczaders/bieszczaders-kernel-cachyos.key"
+sudo curl -o /etc/pki/rpm-gpg/COPR-RPM-SIG-bieszczaders-kernel-cachyos "https://download.copr.fedorainfracloud.org/results/bieszczaders/kernel-cachyos/pubkey.gpg"
 sudo wget https://copr.fedorainfracloud.org/coprs/bieszczaders/kernel-cachyos/repo/fedora-$(rpm -E %fedora)/bieszczaders-kernel-cachyos-fedora-$(rpm -E %fedora).repo
+sudo sed -i 's|^gpgkey=.*|gpgkey=file:///etc/pki/rpm-gpg/COPR-RPM-SIG-bieszczaders-kernel-cachyos|' bieszczaders-kernel-cachyos-fedora-$(rpm -E %fedora).repo
 # or LTO
-sudo curl -o /etc/pki/rpm-gpg/COPR-RPM-SIG-bieszczaders-kernel-cachyos-lto "https://copr.fedorainfracloud.org/repo/gpgkey/@bieszczaders/bieszczaders-kernel-cachyos-lto.key"
+sudo curl -o /etc/pki/rpm-gpg/COPR-RPM-SIG-bieszczaders-kernel-cachyos-lto "https://download.copr.fedorainfracloud.org/results/bieszczaders/kernel-cachyos-lto/pubkey.gpg"
 sudo wget https://copr.fedorainfracloud.org/coprs/bieszczaders/kernel-cachyos-lto/repo/fedora-$(rpm -E %fedora)/bieszczaders-kernel-cachyos-lto-fedora-$(rpm -E %fedora).repo
+sudo sed -i 's|^gpgkey=.*|gpgkey=file:///etc/pki/rpm-gpg/COPR-RPM-SIG-bieszczaders-kernel-cachyos-lto|' bieszczaders-kernel-cachyos-lto-fedora-$(rpm -E %fedora).repo
 
 sudo rpm-ostree override remove kernel kernel-core kernel-modules kernel-modules-core kernel-modules-extra --install kernel-cachyos
 # or LTO
