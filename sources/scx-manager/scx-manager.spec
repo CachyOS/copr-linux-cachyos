@@ -6,7 +6,7 @@
 %endif
 
 Name: scx-manager
-Version: 1.16.0
+Version: 1.17.1
 Release: 1%{?dist}
 Summary: Simple GUI for managing sched-ext schedulers via scx_loader
 
@@ -22,9 +22,9 @@ BuildRequires:  systemd-devel
 BuildRequires:  fmt-devel
 BuildRequires:  cargo
 BuildRequires:  rust
-BuildRequires:  clang >= 17
-BuildRequires:  llvm >= 17
-BuildRequires:  lld >= 17
+BuildRequires:  clang >= 22
+BuildRequires:  llvm >= 22
+BuildRequires:  lld >= 22
 BuildRequires:  qt6-qttools-devel
 BuildRequires:  cmake
 Requires:       scx-scheds

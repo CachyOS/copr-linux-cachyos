@@ -5,7 +5,7 @@
 %endif
 
 Name:           scx-scheds
-Version:        1.1.4
+Version:        1.1.5
 Release:        1%{?dist}
 Summary:        Sched_ext Schedulers and Tools
 
@@ -18,9 +18,9 @@ BuildRequires:  git
 BuildRequires:  python
 BuildRequires:  cargo
 BuildRequires:  rust
-BuildRequires:  clang >= 17
-BuildRequires:  llvm >= 17
-BuildRequires:  lld >= 17
+BuildRequires:  clang >= 22
+BuildRequires:  llvm >= 22
+BuildRequires:  lld >= 22
 BuildRequires:  elfutils-libelf
 BuildRequires:  elfutils-libelf-devel
 BuildRequires:  zlib
