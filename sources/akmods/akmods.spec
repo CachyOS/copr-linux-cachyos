@@ -1,7 +1,7 @@
 %define _disable_source_fetch 0
 
 Name:           akmods
-Version:        0.6.0
+Version:        0.6.2
 Release:        21%{?dist}
 Summary:        Automatic kmods build and install tool
 
