@@ -110,7 +110,7 @@ install -pm 0755 %{_builddir}/%{name}-%{version}/95-akmodsposttrans.install %{bu
 mkdir -p \
          %{buildroot}%{_unitdir} \
          %{buildroot}%{_presetdir}
-sed "s|@SERVICE@|display-manager.service|" %{_builddir}/%{name}-%{version}/akmods.service.in >\
+install -pm 0644 %{_builddir}/%{name}-%{version}/akmods.service \
     %{buildroot}%{_unitdir}/akmods.service
 install -pm 0644 %{_builddir}/%{name}-%{version}/95-akmods.preset %{buildroot}%{_presetdir}/
 install -pm 0755 %{_builddir}/%{name}-%{version}/akmods-shutdown %{buildroot}%{_sbindir}/
