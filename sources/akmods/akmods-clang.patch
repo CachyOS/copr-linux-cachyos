@@ -65,6 +65,7 @@ index 517e1b3..524a07d 100644
 --- a/akmods-ostree-post
 +++ b/akmods-ostree-post
 @@ -78,6 +78,15 @@ for kernel in ${kernels} ; do
+ for kernel in ${kernels} ; do
 +	kernel_config=/lib/modules/$kernel/build/.config
  	echo "Building ${srpm} for kernel ${kernel}"
  	# Note: This builds as root, but this is pretty safe because its happening in the ostree %post sandbox.
@@ -80,8 +81,6 @@ index 517e1b3..524a07d 100644
 +		akmodsbuild --quiet --kernels "${kernel}" --outputdir "${tmpdir}results" --logfile "${tmpdir}/akmodsbuild.log" "${srpm}" 2>&1
 +	fi
  	returncode=$?
- 	if (( ! ${returncode} == 0 )); then
- 		finally 1
 -- 
 2.48.0
 
