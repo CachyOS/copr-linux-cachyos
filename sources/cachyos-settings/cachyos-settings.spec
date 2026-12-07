@@ -2,7 +2,7 @@
 %define debug_package %{nil}
 
 Name:           cachyos-settings
-Release:        1%{?dist}
+Release:        2%{?dist}
 Version:        1.4.9
 Summary:        CachyOS-Settings ported to Fedora
 License:        GPL-3.0-or-later
@@ -32,6 +32,8 @@ Obsoletes:      bore-sysctl
     install -d %{buildroot}/%{_prefix}/lib
     cp %{_builddir}/CachyOS-Settings-%{version}/usr/{bin,lib} %{buildroot}/%{_prefix} -r
     mv %{buildroot}/%{_prefix}/lib/modprobe.d/nvidia.conf %{buildroot}/%{_prefix}/lib/modprobe.d/nvidia_cachyos.conf
+    # Rename coredump as Bluefin already has a coredump.conf
+    mv %{buildroot}/%{_prefix}/lib/tmpfiles.d/coredump.conf %{buildroot}/%{_prefix}/lib/tmpfiles.d/00-cachyos-coredump.conf
 %if 0%{?rhel}
     rm -f %{buildroot}/%{_prefix}/lib/NetworkManager/conf.d/dns.conf
 %endif
