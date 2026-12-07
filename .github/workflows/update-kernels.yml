@@ -1,0 +1,188 @@
+name: Update CachyOS kernels
+
+on:
+  schedule:
+    - cron: "57 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out master
+        uses: actions/checkout@v4
+        with:
+          ref: master
+
+      - name: Check for kernel updates
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          import re
+          import subprocess
+          from pathlib import Path
+          from urllib.request import urlopen
+
+
+          ROOT = Path.cwd()
+          KERNEL_REPOSITORY = "https://github.com/CachyOS/linux.git"
+          KERNEL_ORG_RELEASES_URL = "https://www.kernel.org/releases.json"
+          KERNEL_MAINLINE_SPECS = (
+              "sources/kernel-cachyos-bore/kernel-cachyos.spec",
+              "sources/kernel-cachyos-bore/kernel-cachyos-lto.spec",
+              "sources/kernel-cachyos-bore/kernel-cachyos-rt.spec",
+              "sources/kernel-cachyos/kernel-cachyos-server.spec",
+          )
+          KERNEL_LTS_SPECS = (
+              "sources/kernel-cachyos-bore/kernel-cachyos-lts.spec",
+              "sources/kernel-cachyos-bore/kernel-cachyos-lts-lto.spec",
+          )
+          KERNEL_TAG_PATTERN = re.compile(r"^cachyos-(\d+)\.(\d+)\.(\d+)-(\d+)$")
+
+
+          def git_output(*args):
+              result = subprocess.run(
+                  ["git", *args],
+                  check=True,
+                  text=True,
+                  capture_output=True,
+              )
+              return result.stdout.strip()
+
+
+          def remote_tags(repository):
+              output = git_output("ls-remote", "--tags", "--refs", repository)
+              return [line.rsplit("/", 1)[-1] for line in output.splitlines()]
+
+
+          def read_macro(content, name, path):
+              match = re.search(
+                  rf"(?m)^%define[ \t]+{re.escape(name)}[ \t]+(\S+)[ \t]*$",
+                  content,
+              )
+              if match is None:
+                  raise RuntimeError(f"Expected %define {name} in {path}")
+              return match.group(1)
+
+
+          def replace_macro(content, name, value, path):
+              updated, count = re.subn(
+                  rf"(?m)^(%define[ \t]+{re.escape(name)}[ \t]+)\S+([ \t]*)$",
+                  lambda match: f"{match.group(1)}{value}{match.group(2)}",
+                  content,
+              )
+              if count != 1:
+                  raise RuntimeError(
+                      f"Expected exactly one %define {name} in {path}, found {count}"
+                  )
+              return updated
+
+
+          def parse_kernel_tags(tags):
+              parsed = []
+              for tag in tags:
+                  match = KERNEL_TAG_PATTERN.fullmatch(tag)
+                  if match:
+                      parsed.append(tuple(int(part) for part in match.groups()))
+              if not parsed:
+                  raise RuntimeError("No stable CachyOS kernel tags found")
+              return parsed
+
+
+          def current_lts_series(releases):
+              versions = []
+              for release in releases:
+                  if not isinstance(release, dict):
+                      raise RuntimeError("Unexpected kernel.org release entry")
+                  if release.get("moniker") != "longterm" or release.get("iseol") is not False:
+                      continue
+                  version = release.get("version")
+                  if not isinstance(version, str):
+                      raise RuntimeError(
+                          f"Unexpected kernel.org longterm version: {version!r}"
+                      )
+                  match = re.fullmatch(r"(\d+)\.(\d+)\.\d+", version)
+                  if match is None:
+                      raise RuntimeError(
+                          f"Unexpected kernel.org longterm version: {version!r}"
+                      )
+                  versions.append((int(match.group(1)), int(match.group(2))))
+              if not versions:
+                  raise RuntimeError("No active longterm kernel series found on kernel.org")
+              return max(versions)
+
+
+          def fetch_current_lts_series():
+              with urlopen(KERNEL_ORG_RELEASES_URL, timeout=30) as response:
+                  data = json.load(response)
+              if not isinstance(data, dict) or not isinstance(data.get("releases"), list):
+                  raise RuntimeError("Unexpected kernel.org releases.json structure")
+              return current_lts_series(data["releases"])
+
+
+          def update_kernel_spec(relative_path, latest):
+              path = ROOT / relative_path
+              content = path.read_text()
+              base = read_macro(content, "_basekver", path)
+              base_match = re.fullmatch(r"(\d+)\.(\d+)", base)
+              if base_match is None:
+                  raise RuntimeError(f"Unexpected _basekver value {base!r} in {path}")
+              current = (
+                  int(base_match.group(1)),
+                  int(base_match.group(2)),
+                  int(read_macro(content, "_stablekver", path)),
+                  int(read_macro(content, "_cachyos_release", path)),
+              )
+              if latest <= current:
+                  return
+              content = replace_macro(content, "_basekver", f"{latest[0]}.{latest[1]}", path)
+              content = replace_macro(content, "_stablekver", str(latest[2]), path)
+              content = replace_macro(content, "_cachyos_release", str(latest[3]), path)
+              path.write_text(content)
+              print(
+                  f"Updated {relative_path}: {'.'.join(map(str, current[:3]))}-{current[3]} "
+                  f"-> {'.'.join(map(str, latest[:3]))}-{latest[3]}"
+              )
+
+
+          def update_kernels():
+              tags = parse_kernel_tags(remote_tags(KERNEL_REPOSITORY))
+              mainline = max(tags)
+              lts_series = fetch_current_lts_series()
+              lts_tags = [tag for tag in tags if tag[:2] == lts_series]
+              if lts_tags:
+                  latest_lts = max(lts_tags)
+              else:
+                  version = ".".join(map(str, lts_series))
+                  print(
+                      f"Skipping LTS update: CachyOS has no stable tags for current kernel.org "
+                      f"LTS series {version}"
+                  )
+
+              for relative_path in KERNEL_MAINLINE_SPECS:
+                  update_kernel_spec(relative_path, mainline)
+              if lts_tags:
+                  for relative_path in KERNEL_LTS_SPECS:
+                      update_kernel_spec(relative_path, latest_lts)
+
+
+          update_kernels()
+          PY
+
+      - name: Commit and push updates
+        uses: iarekylew00t/verified-bot-commit@v2
+        with:
+          ref: refs/heads/master
+          message: "chore: update CachyOS kernels"
+          files: |
+            sources/kernel-cachyos-bore/kernel-cachyos.spec
+            sources/kernel-cachyos-bore/kernel-cachyos-lto.spec
+            sources/kernel-cachyos-bore/kernel-cachyos-lts.spec
+            sources/kernel-cachyos-bore/kernel-cachyos-lts-lto.spec
+            sources/kernel-cachyos-bore/kernel-cachyos-rt.spec
+            sources/kernel-cachyos/kernel-cachyos-server.spec
+          if-no-commit: info

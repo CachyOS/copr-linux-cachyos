@@ -1,0 +1,160 @@
+name: Update addons
+
+on:
+  schedule:
+    - cron: "17 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out master
+        uses: actions/checkout@v4
+        with:
+          ref: master
+
+      - name: Update released addon versions
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import re
+          import subprocess
+          from pathlib import Path
+
+          RELEASE_PACKAGES = {
+              "sources/akmods/akmods.spec": "https://github.com/1Naim/akmods.git",
+              "sources/ananicy-cpp/ananicy-cpp.spec": "https://gitlab.com/ananicy-cpp/ananicy-cpp.git",
+              "sources/ananicy-cpp/cachyos-ananicy-rules.spec": "https://github.com/CachyOS/ananicy-rules.git",
+              "sources/cachyos-settings/cachyos-settings.spec": "https://github.com/CachyOS/CachyOS-Settings.git",
+              "sources/scx-manager/scx-manager.spec": "https://github.com/CachyOS/scx-manager.git",
+              "sources/scx-scheds/scx-scheds.spec": "https://github.com/sched-ext/scx.git",
+              "sources/scx-tools/scx-tools.spec": "https://github.com/sched-ext/scx-loader.git",
+          }
+          RELEASE_TAG_PATTERN = re.compile(r"^v?(\d+(?:\.\d+){1,2})$")
+
+
+          def git_output(*args):
+              result = subprocess.run(
+                  ["git", *args],
+                  check=True,
+                  text=True,
+                  capture_output=True,
+              )
+              return result.stdout.strip()
+
+
+          def remote_tags(repository):
+              output = git_output("ls-remote", "--tags", "--refs", repository)
+              return [line.rsplit("/", 1)[-1] for line in output.splitlines()]
+
+
+          def version_key(version):
+              parts = tuple(int(part) for part in version.split("."))
+              return parts + (0,) * (3 - len(parts))
+
+
+          def update_release_package(relative_path, repository):
+              versions = [
+                  match.group(1)
+                  for tag in remote_tags(repository)
+                  if (match := RELEASE_TAG_PATTERN.fullmatch(tag))
+              ]
+              if not versions:
+                  raise RuntimeError(f"No stable version tags found for {repository}")
+              latest = max(versions, key=version_key)
+              path = Path(relative_path)
+              content = path.read_text()
+              current_match = re.search(
+                  r"(?m)^([ \t]*Version:[ \t]*)(\d+(?:\.\d+){1,2})([ \t]*)$",
+                  content,
+              )
+              if current_match is None:
+                  raise RuntimeError(f"Expected a numeric Version field in {path}")
+              current = current_match.group(2)
+              if version_key(latest) <= version_key(current):
+                  return
+              updated, count = re.subn(
+                  r"(?m)^([ \t]*Version:[ \t]*)"
+                  + re.escape(current)
+                  + r"([ \t]*)$",
+                  lambda match: f"{match.group(1)}{latest}{match.group(2)}",
+                  content,
+              )
+              if count != 1:
+                  raise RuntimeError(
+                      f"Expected exactly one Version field in {path}, found {count}"
+                  )
+              path.write_text(updated)
+              print(f"Updated {relative_path}: {current} -> {latest}")
+
+
+          for relative_path, repository in RELEASE_PACKAGES.items():
+              update_release_package(relative_path, repository)
+          PY
+
+      - name: Update scx git package commits
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          tmpdir="$(mktemp -d)"
+          trap 'rm -rf "$tmpdir"' EXIT
+          git init --quiet "$tmpdir"
+
+          update_spec() {
+            local repository="$1"
+            local spec="$2"
+            local commit commitdate
+
+            git -C "$tmpdir" fetch --quiet --depth=1 \
+              "https://github.com/${repository}.git" HEAD
+            commit="$(git -C "$tmpdir" rev-parse FETCH_HEAD)"
+            commitdate="$(git -C "$tmpdir" show -s --format=%cs FETCH_HEAD | tr -d '-')"
+
+            python3 - "$spec" "$commitdate" "$commit" <<'PY'
+          import pathlib
+          import re
+          import sys
+
+          path = pathlib.Path(sys.argv[1])
+          commitdate, commit = sys.argv[2:]
+          content = path.read_text()
+
+          for name, value in (("commitdate", commitdate), ("commit", commit)):
+              content, replacements = re.subn(
+                  rf"(?m)^(%global {name} ).+$",
+                  rf"\g<1>{value}",
+                  content,
+              )
+              if replacements != 1:
+                  raise SystemExit(
+                      f"Expected exactly one %global {name} in {path}, found {replacements}"
+                  )
+
+          path.write_text(content)
+          PY
+          }
+
+          update_spec sched-ext/scx-loader sources/scx-tools-git/scx-tools-git.spec
+          update_spec sched-ext/scx sources/scx-scheds-git/scx-scheds-git.spec
+
+      - name: Commit and push updates
+        uses: iarekylew00t/verified-bot-commit@v2
+        with:
+          ref: refs/heads/master
+          message: "chore: update addon sources"
+          files: |
+            sources/akmods/akmods.spec
+            sources/ananicy-cpp/ananicy-cpp.spec
+            sources/ananicy-cpp/cachyos-ananicy-rules.spec
+            sources/cachyos-settings/cachyos-settings.spec
+            sources/scx-manager/scx-manager.spec
+            sources/scx-scheds-git/scx-scheds-git.spec
+            sources/scx-scheds/scx-scheds.spec
+            sources/scx-tools-git/scx-tools-git.spec
+            sources/scx-tools/scx-tools.spec
+          if-no-commit: info
