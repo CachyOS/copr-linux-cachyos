@@ -57,31 +57,27 @@ once everything is confirmed to be working.
 
 Signed-off-by: Eric Naim <dnaim@cachyos.org>
 ---
- akmods-ostree-post | 12 +++++++++++-
- 1 file changed, 11 insertions(+), 1 deletion(-)
+ akmods-ostree-post | 11 ++++++++++-
+ 1 file changed, 10 insertions(+), 1 deletion(-)
 
 diff --git a/akmods-ostree-post b/akmods-ostree-post
 index 517e1b3..524a07d 100644
 --- a/akmods-ostree-post
 +++ b/akmods-ostree-post
-@@ -76,10 +76,20 @@ kernels="$(ls /lib/modules)"
- create_tmpdir
- 
- for kernel in ${kernels} ; do
+@@ -78,6 +78,15 @@ for kernel in ${kernels} ; do
 +	kernel_config=/lib/modules/$kernel/build/.config
-+
  	echo "Building ${srpm} for kernel ${kernel}"
  	# Note: This builds as root, but this is pretty safe because its happening in the ostree %post sandbox.
  	#       In fact, given that /usr is a rofiles-fuse mount no other user can access /usr in this sandbox anyway.
--	akmodsbuild --quiet --kernels ${kernel} --outputdir ${tmpdir}results --logfile "${tmpdir}/akmodsbuild.log" "${srpm}"  2>&1
+-	akmodsbuild --quiet --kernels "${kernel}" --outputdir "${tmpdir}results" --logfile "${tmpdir}/akmodsbuild.log" "${srpm}"  2>&1
 +	if [ -e "$kernel_config" ]; then
 +		if grep -q CONFIG_CC_IS_CLANG=y "$kernel_config"; then
-+			env CC=clang CXX=clang++ LD=ld.lld LLVM=1 LLVM_IAS=1 akmodsbuild --quiet --kernels ${kernel} --outputdir ${tmpdir}results --logfile "${tmpdir}/akmodsbuild.log" "${srpm}"  2>&1
++			env CC=clang CXX=clang++ LD=ld.lld LLVM=1 LLVM_IAS=1 akmodsbuild --quiet --kernels "${kernel}" --outputdir "${tmpdir}results" --logfile "${tmpdir}/akmodsbuild.log" "${srpm}" 2>&1
 +		else
-+			akmodsbuild --quiet --kernels ${kernel} --outputdir ${tmpdir}results --logfile "${tmpdir}/akmodsbuild.log" "${srpm}"  2>&1
++			akmodsbuild --quiet --kernels "${kernel}" --outputdir "${tmpdir}results" --logfile "${tmpdir}/akmodsbuild.log" "${srpm}" 2>&1
 +		fi
 +	else
-+		akmodsbuild --quiet --kernels ${kernel} --outputdir ${tmpdir}results --logfile "${tmpdir}/akmodsbuild.log" "${srpm}"  2>&1
++		akmodsbuild --quiet --kernels "${kernel}" --outputdir "${tmpdir}results" --logfile "${tmpdir}/akmodsbuild.log" "${srpm}" 2>&1
 +	fi
  	returncode=$?
  	if (( ! ${returncode} == 0 )); then
