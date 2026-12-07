@@ -82,6 +82,23 @@ jobs:
               return updated
 
 
+          def reset_package_release(content, path):
+              package_suffix = (
+                  re.escape("%{_cachyos_release}") + r"\.cachy(?:os|lts|rt|server)"
+              )
+              updated, count = re.subn(
+                  rf"(?m)^([ \t]*Release:[ \t]*{package_suffix})\d+",
+                  lambda match: f"{match.group(1)}1",
+                  content,
+              )
+              if count != 1:
+                  raise RuntimeError(
+                      f"Expected exactly one CachyOS kernel Release field in {path}, "
+                      f"found {count}"
+                  )
+              return updated
+
+
           def parse_kernel_tags(tags):
               parsed = []
               for tag in tags:
@@ -142,10 +159,11 @@ jobs:
               content = replace_macro(content, "_basekver", f"{latest[0]}.{latest[1]}", path)
               content = replace_macro(content, "_stablekver", str(latest[2]), path)
               content = replace_macro(content, "_cachyos_release", str(latest[3]), path)
+              content = reset_package_release(content, path)
               path.write_text(content)
               print(
                   f"Updated {relative_path}: {'.'.join(map(str, current[:3]))}-{current[3]} "
-                  f"-> {'.'.join(map(str, latest[:3]))}-{latest[3]}"
+                  f"-> {'.'.join(map(str, latest[:3]))}-{latest[3]}; package Release reset to 1"
               )
 
 
