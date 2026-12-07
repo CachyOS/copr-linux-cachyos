@@ -2,7 +2,7 @@
 %define debug_package %{nil}
 
 Name:           cachyos-settings
-Release:        2%{?dist}
+Release:        1%{?dist}
 Version:        1.4.9
 Summary:        CachyOS-Settings ported to Fedora
 License:        GPL-3.0-or-later
