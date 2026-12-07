@@ -7,7 +7,7 @@
 %define _disable_source_fetch 0
 
 Name:           scx-tools-git
-Version:        1.1.3.%{commitdate}.%{revision}.git.%{shortcommit}
+Version:        1.2.0.%{commitdate}.%{revision}.git.%{shortcommit}
 Release:        1%{?dist}
 Summary:        Sched_ext Tools
 
