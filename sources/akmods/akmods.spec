@@ -1,6 +1,6 @@
 Name:           akmods
 Version:        0.6.2
-Release:        %autorelease
+Release:        22%{?dist}
 Summary:        Automatic kmods build and install tool
 
 License:        MIT
