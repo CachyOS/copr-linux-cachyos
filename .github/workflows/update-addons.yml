@@ -124,6 +124,11 @@ jobs:
             local spec="$2"
             local commit commitdate latest_version
 
+            if grep -qxF "%global commitdate $(date -u +%Y%m%d)" "$spec"; then
+              echo "Skipping $spec; commitdate is already today (UTC)"
+              return
+            fi
+
             git -C "$tmpdir" fetch --quiet --depth=1 \
               "https://github.com/${repository}.git" HEAD
             commit="$(git -C "$tmpdir" rev-parse FETCH_HEAD)"
