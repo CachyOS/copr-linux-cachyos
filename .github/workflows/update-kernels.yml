@@ -2,7 +2,7 @@ name: Update CachyOS kernels
 
 on:
   schedule:
-    - cron: "57 0 * * *"
+    - cron: "57 */6 * * *"
   workflow_dispatch:
 
 permissions:

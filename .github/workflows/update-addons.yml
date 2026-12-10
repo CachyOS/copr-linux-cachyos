@@ -2,7 +2,7 @@ name: Update addons
 
 on:
   schedule:
-    - cron: "17 0 * * *"
+    - cron: "17 */6 * * *"
   workflow_dispatch:
 
 permissions:
@@ -124,11 +124,6 @@ jobs:
             local spec="$2"
             local commit commitdate latest_version
 
-            if grep -qxF "%global commitdate $(date -u +%Y%m%d)" "$spec"; then
-              echo "Skipping $spec; commitdate is already today (UTC)"
-              return
-            fi
-
             git -C "$tmpdir" fetch --quiet --depth=1 \
               "https://github.com/${repository}.git" HEAD
             commit="$(git -C "$tmpdir" rev-parse FETCH_HEAD)"
@@ -172,7 +167,27 @@ jobs:
           content = path.read_text()
           original_content = content
 
-          for name, value in (("commitdate", commitdate), ("commit", commit)):
+          def global_value(name):
+              matches = re.findall(rf"(?m)^%global {name} ([^\r\n]+)$", content)
+              if len(matches) != 1:
+                  raise SystemExit(
+                      f"Expected exactly one %global {name} in {path}, found {len(matches)}"
+                  )
+              return matches[0]
+
+          previous_commitdate = global_value("commitdate")
+          previous_commit = global_value("commit")
+          revision = int(global_value("revision"))
+          if commitdate != previous_commitdate:
+              revision = 1
+          elif commit != previous_commit:
+              revision += 1
+
+          for name, value in (
+              ("commitdate", commitdate),
+              ("commit", commit),
+              ("revision", str(revision)),
+          ):
               content, replacements = re.subn(
                   rf"(?m)^(%global {name} ).+$",
                   rf"\g<1>{value}",
