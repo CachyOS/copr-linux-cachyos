@@ -11,7 +11,7 @@
 
 # Linux Kernel Versions
 %define _basekver 7.3
-%define _stablekver 9
+%define _stablekver 10
 # CachyOS Linux Kernel Release from https://github.com/CachyOS/linux/releases
 %define _cachyos_release 1
 
