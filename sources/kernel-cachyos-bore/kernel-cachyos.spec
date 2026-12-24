@@ -13,7 +13,7 @@
 %define _basekver 7.4
 %define _stablekver 0
 # CachyOS Linux Kernel Release from https://github.com/CachyOS/linux/releases
-%define _cachyos_release 2
+%define _cachyos_release 3
 
 %define _rpmver %{version}-%{release}
 %define _kver %{_rpmver}.%{_arch}
