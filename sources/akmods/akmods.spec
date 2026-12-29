@@ -1,19 +1,41 @@
 %define _disable_source_fetch 0
+%global commit 3979c172b8067de5246f18cc2be1ddb9c1420f72
+%global source_url https://src.fedoraproject.org/rpms/akmods/raw/%{commit}/f
 
 Name:           akmods
 Version:        0.6.2
-Release:        22%{?dist}
+Release:        23%{?dist}
 Summary:        Automatic kmods build and install tool
 
 License:        MIT
-URL:            http://rpmfusion.org/Packaging/KernelModules/Akmods
+URL:            https://src.fedoraproject.org/rpms/akmods
 
-Source0:        https://github.com/1Naim/akmods/archive/refs/tags/%{version}.tar.gz
+Source0:        %{source_url}/95-akmods.preset
+Source1:        %{source_url}/akmods
+Source2:        %{source_url}/akmodsbuild
+Source3:        %{source_url}/akmods.h2m
+Source6:        %{source_url}/akmods.service
+Source7:        %{source_url}/akmods-shutdown
+Source8:        %{source_url}/akmods-shutdown.service
+Source9:        %{source_url}/README
+Source10:       %{source_url}/LICENSE
+Source11:       %{source_url}/akmods@.service
+Source12:       %{source_url}/akmods-ostree-post
+Source13:       %{source_url}/95-akmodsposttrans.install
+Source14:       %{source_url}/akmods.log
+Source15:       %{source_url}/README.secureboot
+Source16:       %{source_url}/cacert.config.in
+Source17:       %{source_url}/akmods-kmodgenca
+Source18:       %{source_url}/akmods-keygen.target
+Source19:       %{source_url}/akmods-keygen@.service
+Source20:       %{source_url}/akmods-tmpfiles.conf
+Source21:       %{source_url}/akmods.sysusers.conf
 Patch0:         akmods-clang.patch
 
 BuildArch:      noarch
 
 BuildRequires:  help2man
+%{?sysusers_requires_compat}
 
 Requires:       %{_bindir}/flock
 Requires:       %{_bindir}/time
@@ -61,6 +83,7 @@ Requires: pkgconfig(libelf)
 # On EL7 assumes grubby is there by default - rhbz#2124086
 %if 0%{?fedora} || 0%{?rhel} > 7
 Requires: (grubby or sdubby)
+Requires: (jq if sdubby)
 %endif
 
 %description
@@ -70,7 +93,12 @@ after they were installed.
 
 
 %prep
-%autosetup -p1 -n %{name}-%{version}
+%setup -q -c -T
+cp -p %{SOURCE0} %{SOURCE1} %{SOURCE2} %{SOURCE3} %{SOURCE6} %{SOURCE7} \
+    %{SOURCE8} %{SOURCE9} %{SOURCE10} %{SOURCE11} %{SOURCE12} %{SOURCE13} \
+    %{SOURCE14} %{SOURCE15} %{SOURCE16} %{SOURCE17} %{SOURCE18} %{SOURCE19} \
+    %{SOURCE20} %{SOURCE21} .
+%patch -P 0 -p1
 cp %{_builddir}/%{name}-%{version}/{README,README.secureboot,LICENSE} %{_builddir}
 
 
@@ -122,6 +150,9 @@ help2man -N -i %{_builddir}/%{name}-%{version}/akmods.h2m -s 1 \
        %{buildroot}%{_sbindir}/akmodsbuild
 
 install -m0644 -D %{_builddir}/%{name}-%{version}/akmods.sysusers.conf %{buildroot}%{_sysusersdir}/akmods.conf
+
+%pre
+%sysusers_create_compat %{SOURCE21}
 
 %post
 %systemd_post akmods.service
