@@ -23,10 +23,10 @@ jobs:
           python3 - <<'PY'
           import re
           import subprocess
+          import tempfile
           from pathlib import Path
 
           RELEASE_PACKAGES = {
-              "sources/akmods/akmods.spec": "https://github.com/1Naim/akmods.git",
               "sources/ananicy-cpp/ananicy-cpp.spec": "https://gitlab.com/ananicy-cpp/ananicy-cpp.git",
               "sources/ananicy-cpp/cachyos-ananicy-rules.spec": "https://github.com/CachyOS/ananicy-rules.git",
               "sources/cachyos-settings/cachyos-settings.spec": "https://github.com/CachyOS/CachyOS-Settings.git",
@@ -108,6 +108,45 @@ jobs:
 
           for relative_path, repository in RELEASE_PACKAGES.items():
               update_release_package(relative_path, repository)
+
+          # Fedora maintains akmods in dist-git without release tags or a source archive.
+          path = Path("sources/akmods/akmods.spec")
+          content = path.read_text()
+          with tempfile.TemporaryDirectory() as directory:
+              git_output("init", "--quiet", directory)
+              git_output("-C", directory, "fetch", "--quiet", "--depth=1",
+                         "https://src.fedoraproject.org/rpms/akmods.git", "rawhide")
+              commit = git_output("-C", directory, "rev-parse", "FETCH_HEAD")
+              upstream_spec = git_output("-C", directory, "show", "FETCH_HEAD:akmods.spec")
+              sources = re.findall(r"(?m)^Source\d+:\s*%\{source_url\}/(\S+)$", content)
+              if not sources:
+                  raise RuntimeError("No Fedora akmods sources found in spec")
+              for source in sources:
+                  git_output("-C", directory, "cat-file", "-e", f"FETCH_HEAD:{source}")
+              git_output("-C", directory, "checkout", "--quiet", "--detach", "FETCH_HEAD")
+              git_output("-C", directory, "apply", "--check",
+                         str(path.with_name("akmods-clang.patch").resolve()))
+
+          commit_match = re.search(r"(?m)^%global commit ([0-9a-f]{40,64})$", content)
+          version_pattern = r"(?m)^([ \t]*Version:[ \t]*)(\d+(?:\.\d+){1,2})([ \t]*)$"
+          current_version = re.search(version_pattern, content)
+          upstream_version = re.search(version_pattern, upstream_spec)
+          release_pattern = r"(?m)^([ \t]*Release:[ \t]*)(\d+)([^\r\n]*)$"
+          release = re.search(release_pattern, content)
+          if not all((commit_match, current_version, upstream_version, release)):
+              raise RuntimeError("Could not parse akmods commit, version, or release")
+          if version_key(upstream_version.group(2)) < version_key(current_version.group(2)):
+              raise RuntimeError("Fedora akmods version is older than the packaged version")
+          if commit != commit_match.group(1):
+              new_version = upstream_version.group(2)
+              new_release = "1" if version_key(new_version) > version_key(current_version.group(2)) else str(int(release.group(2)) + 1)
+              content = content[:commit_match.start(1)] + commit + content[commit_match.end(1):]
+              content, versions_updated = re.subn(version_pattern, lambda match: f"{match.group(1)}{new_version}{match.group(3)}", content)
+              content, releases_updated = re.subn(release_pattern, lambda match: f"{match.group(1)}{new_release}{match.group(3)}", content)
+              if versions_updated != 1 or releases_updated != 1:
+                  raise RuntimeError("Expected exactly one akmods Version and Release field")
+              path.write_text(content)
+              print(f"Updated {path} to {new_version}-{new_release} at {commit}")
           PY
 
       - name: Update scx git package versions and commits
