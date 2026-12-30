@@ -1,0 +1,19 @@
+{
+  "name": "CachyOS COPR packaging",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": ".."
+  },
+  "remoteUser": "vscode",
+  "updateRemoteUserUID": true,
+  "postCreateCommand": "rpmdev-setuptree",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "github.vscode-github-actions",
+        "DavidAnson.vscode-markdownlint",
+        "RVSmartPorting.rpm-spec-ext"
+      ]
+    }
+  }
+}

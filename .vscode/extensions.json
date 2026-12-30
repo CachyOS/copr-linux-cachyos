@@ -1,0 +1,7 @@
+{
+  "recommendations": [
+    "github.vscode-github-actions",
+    "DavidAnson.vscode-markdownlint",
+    "RVSmartPorting.rpm-spec-ext"
+  ]
+}
