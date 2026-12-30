@@ -5,6 +5,12 @@ email, or any other method with the owners of this repository before making a ch
 
 Please note we have a code of conduct, please follow it in all your interactions with the project.
 
+## Development container
+
+Open the repository in a VS Code dev container or GitHub Codespaces to use the Fedora
+packaging environment. The image includes the OpenSSL 3 compatibility library and
+common remote-development tools. Rebuild the container after changing its configuration.
+
 ## Pull Request Process
 
 1. Make sure that no one has made such changes before.
